@@ -55,6 +55,7 @@ BREAKOUT_TARGET = 100000  # visits at snapshot + next 30 days
 DAYS = 30                 # projection horizon
 SLOPE_CAP = 0.10          # max daily log-growth assumed
 SHORT_GROWTH = 0.02       # assumed daily growth for <=3-day histories
+LAUNCH_DISCOUNT = 0.7     # launch days run inflated; discount <=3-day projections
 THRESHOLD = 1.2           # include a game when projected / needed >= this
 MAX_PICKS = 10
 
@@ -144,14 +145,17 @@ def _project(game):
         return total * quality
 
     # Very new launch: too little history for a slope. Assume a small
-    # growth rate scaled by quality.
+    # growth rate scaled by quality. Launch days run inflated (novelty
+    # spike on day one), so the projection is discounted: in practice
+    # both games this branch picked (3 days of history or fewer) faded
+    # and did not break out, while its steady-growth picks did.
     rate = sum(history) / m if m else 0.0
     growth = max(0.0, min(SLOPE_CAP, SHORT_GROWTH * quality))
     total = 0.0
     for _ in range(DAYS):
         total += rate
         rate *= 1.0 + growth
-    return total * quality
+    return total * quality * LAUNCH_DISCOUNT
 
 
 def _platform_ratio(games):
@@ -172,12 +176,19 @@ def rank(snapshot):
     games = snapshot["games"]
     ratio = _platform_ratio(games)
     # Smooth threshold: 1.0x on a strong week, up to 4.0x on a weak one.
+    # The week-kind signal is a noisy aggregate, so the multiplier falls
+    # off with the SQUARE of the shortfall from a strong week: a mildly
+    # weak week (ratio ~1.09, which in practice still holds several real
+    # breakouts) is penalised far less than a genuinely weak one
+    # (ratio <= ~1.03, where the no-breakout weeks sit), which keeps its
+    # full protection. A linear falloff over-penalised the mild weeks.
     if ratio >= 1.15:
         mult = 1.0
     elif ratio <= 1.00:
         mult = 4.0
     else:
-        mult = 1.0 + 3.0 * (1.15 - ratio) / 0.15
+        frac = (1.15 - ratio) / 0.15
+        mult = 1.0 + 3.0 * frac * frac
     threshold = THRESHOLD * mult
 
     scored = []

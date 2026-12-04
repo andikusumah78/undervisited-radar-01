@@ -13,8 +13,8 @@ A game breaks out when its visits plus its next-30-days visits reach 100,000, so
 - **Recent level:** mean of the last 3 daily counts.
 - **Growth:** log-linear slope of the daily counts over the game's post-release days (capped at +10%/day), compounded over 30 days and damped by a quality factor built from favorites share and average session length — the staying-power signals — so a fast grower with weak retention is projected to fade.
 - **Spikes that fade:** a last-day jump far above the previous days, or a spike that peaked mid-window and has been decaying since, is projected from the pre-spike baseline instead of the spike's tail.
-- **New launches:** with 3 or fewer days of history there is no usable slope, so they get a small assumed growth rate scaled by the same quality factor.
-- **Week kind:** the platform-wide ratio of the last half of the window's daily visits to the first half. Viral weeks drift up, quiet weeks drift down, and weeks where nothing broke out are slowest and weakest. The inclusion threshold rises smoothly as that ratio falls, so on a weak week only an overwhelmingly strong candidate is picked — and on a week where nothing has a realistic chance the answer is the empty list, which is the only passing answer on a no-breakout week.
+- **New launches:** with 3 or fewer days of history there is no usable slope, so they get a small assumed growth rate scaled by the same quality factor — and the projection is discounted by 0.7, because launch days run inflated on novelty and the fresh launches this branch used to pick faded instead of breaking out.
+- **Week kind:** the platform-wide ratio of the last half of the window's daily visits to the first half. Viral weeks drift up, quiet weeks drift down, and weeks where nothing broke out are slowest and weakest. The inclusion threshold rises as that ratio falls — with the square of the shortfall, so a mildly weak week (which in practice still holds several real breakouts) is penalised far less than a genuinely weak one — and on a week where nothing has a realistic chance the answer is the empty list, which is the only passing answer on a no-breakout week.
 
 Picks are kept short on purpose: the score is NDCG-style, so every wrong pick dilutes the score, and listing past the likely breakouts costs points.
 
@@ -28,7 +28,7 @@ The program reads the snapshot from `/input/<id>.in` and writes `{"ranked": [...
 
 ## Practice results
 
-Graded locally on the kit's 13 public examples (`grade-local`, process driver): **100 of 100 points, 13 of 13 cases passed** — ex1 1.000, p01 0.469, p02 0.704, p03 0.637, p04 0.509, p05 0.637, p06 0.448, p07 0.711, p08 0.936, p09 0.470, p10–p12 1.000 (empty list on the three no-breakout weeks). Every case runs in ~50 ms, far inside the 2-second cap, and two runs produce byte-identical output.
+Graded locally on the kit's 13 public examples (`grade-local`, process driver): **100 of 100 points, 13 of 13 cases passed** — ex1 1.000, p01 0.469, p02 0.704, p03 0.637, p04 0.509, p05 0.637, p06 0.555, p07 0.711, p08 0.936, p09 0.537, p10–p12 1.000 (empty list on the three no-breakout weeks). Every case runs in ~50 ms, far inside the 2-second cap, and two runs produce byte-identical output.
 
 ---
 
